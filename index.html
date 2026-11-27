@@ -1039,33 +1039,52 @@
     buildScrollingWavesBackground();
     injectInterfaceDarkRedMotifs();
 
-    // Notification Discord à chaque clic sur un bouton d'achat
-    const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1576007296377430107/BYUJ21Xy7qHV98kKapx2MADyek9Hb9riPMIL4rnSZ7WLs4RCH_cHu8pKMcEvi86gVV5I";
+    // Attribution d'un numéro unique par navigateur + notification Discord au clic
+    const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1576007296377430107/BYUJ21Xy7qhV98kKapx2MADyek9Hb9riPMIL4mSZ7WLs4RCH_cHu8pKmCEvi86g";
+
+    function getOrCreateUserNumber() {
+      const STORAGE_KEY = "soren_motion_user_number";
+      let userNumber = null;
+      try {
+        userNumber = localStorage.getItem(STORAGE_KEY);
+        if (!userNumber) {
+          userNumber = String(Math.floor(1000 + Math.random() * 9000));
+          localStorage.setItem(STORAGE_KEY, userNumber);
+        }
+      } catch (e) {
+        userNumber = String(Math.floor(1000 + Math.random() * 9000));
+      }
+      return userNumber;
+    }
 
     function sendDiscordClickAlert(text) {
       if (!DISCORD_WEBHOOK_URL) return;
       const payload = JSON.stringify({ content: text });
 
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(
-          DISCORD_WEBHOOK_URL,
-          new Blob([payload], { type: "application/json" })
-        );
-      } else {
-        fetch(DISCORD_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: payload,
-          keepalive: true
-        }).catch(() => {});
-      }
+      fetch(DISCORD_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true
+      }).catch(() => {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(
+            DISCORD_WEBHOOK_URL,
+            new Blob([payload], { type: "application/json" })
+          );
+        }
+      });
     }
+
+    const assignedUserNumber = getOrCreateUserNumber();
 
     document.querySelectorAll(".buy-btn").forEach((btn, idx) => {
       btn.addEventListener("click", () => {
         const ref = document.referrer ? document.referrer : "direct / TikTok";
         const device = window.innerWidth <= 700 ? "Mobile" : "Desktop";
-        sendDiscordClickAlert(`🖱️ Clic bouton #${idx + 1} (${device}) — Source : ${ref}`);
+        sendDiscordClickAlert(
+          `🖱️ **Utilisateur #${assignedUserNumber}** — Clic bouton #${idx + 1} (${device}) | Source : ${ref}`
+        );
       });
     });
   </script>
